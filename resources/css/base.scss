@@ -1,0 +1,13 @@
+[x-cloak] {
+    display: none !important;
+}
+
+body {
+    min-height: 100vh;
+    color: var(--coffee-on-surface-600);
+}
+
+button,
+a {
+    touch-action: manipulation;
+}

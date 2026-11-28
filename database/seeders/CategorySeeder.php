@@ -24,9 +24,7 @@ class CategorySeeder extends Seeder
         ];
 
         foreach ($categories as $category) {
-            if (! Category::query()->where('name', $category['name'])->exists()) {
-                Category::factory()->create($category);
-            }
+            Category::query()->firstOrCreate(['name' => $category['name']], $category);
         }
     }
 }

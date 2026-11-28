@@ -7,30 +7,36 @@
                 @if($errors->any())<p role="alert" class="text-red-600">{{ $errors->first() }}</p>@endif
                 @if(config('mail.default') === 'log')
                     <p class="text-on-surface-600 mb-4">Đang dùng mail log: thư được ghi vào storage/logs, không gửi đến hộp thư thật.</p>
+                @elseif(config('mail.default') === 'array')
+                    <p class="text-on-surface-600 mb-4">Máy chủ chưa bật gửi email xác minh.</p>
                 @endif
                 @if($localVerificationUrl ?? null)
                     <p class="mb-4"><a class="text-primary-600 underline" href="{{ $localVerificationUrl }}">Mở liên kết xác minh (local)</a></p>
                 @endif
-                <div class="mb-4 text-on-surface-500 py-4">
-                    {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
-                </div>
+                @unless (in_array(config('mail.default'), ['array', 'log'], true))
+                    <div class="mb-4 text-on-surface-500 py-4">
+                        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
+                    </div>
+                @endunless
 
-                @if (session('status') == 'verification-link-sent')
+                @if (config('mail.default') !== 'array' && session('status') == 'verification-link-sent')
                     <div class="mb-4 font-medium text-on-surface-500">
                         {{ __('A new verification link has been sent to the email address you provided during registration.') }}
                     </div>
                 @endif
 
                 <div class="mt-4 flex items-center gap-2">
-                    <form method="POST" action="{{ route('verification.send') }}">
-                        @csrf
+                    @if (config('mail.default') !== 'array')
+                        <form method="POST" action="{{ route('verification.send') }}">
+                            @csrf
 
-                        <div>
-                            <x-button type="submit">
-                                Gửi lại email xác minh
-                            </x-button>
-                        </div>
-                    </form>
+                            <div>
+                                <x-button type="submit">
+                                    Gửi lại email xác minh
+                                </x-button>
+                            </div>
+                        </form>
+                    @endif
 
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

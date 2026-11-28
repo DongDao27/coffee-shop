@@ -24,3 +24,7 @@ Homestead.yaml
 Thumbs.db
 /.playwright-cli
 /output/playwright
+
+.vercel
+.env*
+!.env.example

@@ -46,9 +46,9 @@ class ProductSeeder extends Seeder
 
             $category = Category::query()->where('name', $categoryName)->firstOrFail();
 
-            if (! Product::query()->where('name', $product['name'])->exists()) {
-                Product::factory()->for($category)->create($product);
-            }
+            Product::query()->firstOrCreate(['name' => $product['name']], [
+                ...$product, 'category_id' => $category->id,
+            ]);
         }
     }
 }

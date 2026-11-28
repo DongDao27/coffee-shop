@@ -21,7 +21,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
-    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" href="{{ asset('icons/coffee-192.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
 
     <title>{{ $page_title ?? 'Coffee Shops' }}</title>
 

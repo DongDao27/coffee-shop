@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'product_image_disk' => env('PRODUCT_IMAGE_DISK', 'public'),
+    'vercel_blob_token' => env('BLOB_READ_WRITE_TOKEN'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

@@ -117,6 +117,21 @@ class AuthenticationTest extends TestCase
         $this->withToken($token->plainTextToken)->getJson('/api/v1/products')->assertUnauthorized();
     }
 
+    public function test_previously_issued_write_token_cannot_write_after_admin_access_is_revoked(): void
+    {
+        $user = User::factory()->admin()->create();
+        $token = $user->createToken('catalog', ['read', 'create']);
+
+        $this->withToken($token->plainTextToken)
+            ->postJson('/api/v1/categories', ['name' => 'Authorized'])->assertCreated();
+
+        $user->forceFill(['is_admin' => false])->save();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token->plainTextToken)
+            ->postJson('/api/v1/categories', ['name' => 'Forbidden'])->assertForbidden();
+        $this->assertDatabaseMissing('categories', ['name' => 'Forbidden']);
+    }
+
     public function test_two_factor_login_accepts_a_valid_authenticator_code(): void
     {
         $secret = (new Google2FA)->generateSecretKey();
@@ -166,7 +181,7 @@ class AuthenticationTest extends TestCase
         $component->call('manageApiTokenPermissions', $token->id)
             ->set('updateApiTokenForm.permissions', ['read', 'create'])
             ->call('updateApiToken');
-        $this->assertSame(['read', 'create'], $token->fresh()->abilities);
+        $this->assertSame(['read'], $token->fresh()->abilities);
         $component->call('confirmApiTokenDeletion', $token->id)->call('deleteApiToken');
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->id]);
         $this->assertDatabaseHas('personal_access_tokens', ['id' => $otherToken->accessToken->id]);

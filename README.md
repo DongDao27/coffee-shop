@@ -7,9 +7,9 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## Coffee Shop — REST API lab
+## Coffee Shop Laravel Lab
 
-Requires PHP 8.4 (tested with 8.4.25), Composer, and SQLite extensions `pdo_sqlite`, `sqlite3`, and `fileinfo`.
+Requires PHP 8.4 (tested with 8.4.25), Composer, Node.js 24, and the PHP extensions `pdo_sqlite`, `sqlite3`, and `fileinfo`.
 
 ```powershell
 composer install
@@ -18,14 +18,21 @@ php artisan key:generate # First installation only
 New-Item database/database.sqlite -ItemType File # Only if absent
 php artisan migrate
 php artisan db:seed
+php artisan storage:link
+npm ci
+npm run build
 php artisan serve
 ```
 
-The local database is `database/database.sqlite`. Never commit `.env` or the database.
+Open `http://127.0.0.1:8000`. The local database is `database/database.sqlite`. For an existing checkout, run `php artisan migrate` to apply new migrations. Keep your existing `.env`, database, and application key.
+
+Run the Section 1 Query Builder demo with `php artisan app:query-builder-playground`. The command compares Query Builder with Eloquent and rolls back its sample inserts and updates.
+
+## REST API
 
 API base URL: `http://127.0.0.1:8000/api/v1`. Categories and products each expose GET list, POST, GET detail, PUT/PATCH, and DELETE. Send `Accept: application/json`; JSON request bodies containing Vietnamese must be encoded as UTF-8 in Windows PowerShell.
 
-Products support `search`, `category_id`, and `sort=price_asc|price_desc`. Both lists paginate 10 rows per page. Successful creation returns 201, deletion 204, missing records 404, and invalid input 422. Product names may repeat. Section 6 now protects both resources with Sanctum bearer tokens and `read`, `create`, `update`, `delete` abilities. No token returns 401; insufficient permission returns 403.
+Products support `search`, `category_id`, and `sort=price_asc|price_desc`. Both lists paginate 10 rows per page. Successful creation returns 201, deletion 204, missing records 404, invalid input 422, and deleting a product used in a cart or order returns 409. An absent bearer token returns 401. Write requests require a verified administrator and the corresponding Sanctum token ability. Insufficient permissions return 403.
 
 Create the 1,000 pagination demo categories explicitly (repeatable, without duplicate demo names):
 
@@ -45,15 +52,21 @@ composer validate
 
 `tests/Feature/RestApiTest.php` verifies CRUD, validation, search/filter/sort, pagination, and repeatable demo seeds using SQLite `:memory:` configured in `phpunit.xml`. It does not reset the local learning database.
 
-The complete suite currently passes **55 tests, 245 assertions**. A fresh clone was verified with Composer install, migrations/seeds, `npm ci`, build and tests. A separate production-mode check with `composer install --no-dev` also boots and caches configuration/routes/views without Telescope. Import `tests/postman/Coffee-App.postman_collection.json` into Postman and set its token variable using a token you create on `/api-tokens`. Create requests capture their new record IDs; delete requests should only target those disposable demo records.
-
-For frontend assets when needed: `npm install`, then `npm run dev` or `npm run build`.
+The suite passes **65 tests with 309 assertions**. Import `tests/postman/Coffee-App.postman_collection.json` into Postman and set its token variable using a token you create on `/api-tokens`. Use an administrator's token with all four abilities to run the full CRUD collection. The create requests capture record IDs for follow-up requests.
 
 ## Running the completed lab
 
-The UI uses Blade, Tailwind 4 and Livewire 3 (bundled Alpine; no separate Alpine startup). The homepage displays categories that contain products; pagination demo categories remain available through the API. Readding a cart product replaces its quantity. Checkout validates server data, rejects empty carts, and creates signed order pages. This is order placement, without payment processing.
+The UI uses Blade, Tailwind 4, Sass and Livewire 3 with bundled Alpine. The homepage displays categories that contain products. Readding a cart product replaces its quantity. Checkout validates server data, rejects empty carts, and creates signed order pages. The web manifest and icons live under `public/`.
 
-Authentication routes include `/register`, `/login`, `/forgot-password`, `/dashboard`, `/profile`, and `/api-tokens`. Register your own account, then use the verification link in the local mail log. Profile and token screens require recent password confirmation. Profile supports password changes, confirmed 2FA with authenticator/recovery codes and account deletion. Plaintext API tokens are displayed at creation; copy them then. `/product-images` allows verified users to upload JPEG/PNG/WebP images up to 2 MB. Run `php artisan storage:link` for public image URLs.
+Authentication routes include `/register`, `/login`, `/forgot-password`, `/dashboard`, `/profile`, and `/api-tokens`. Register an account and use the link on the local verification page or in the local mail log. Profile and token management require recent password confirmation. Profile supports password changes, confirmed 2FA with authenticator and recovery codes, and account deletion. Copy API tokens when they are created.
+
+Grant a verified account access to create and edit catalog entries, upload product images, and issue write-enabled API tokens:
+
+```powershell
+php artisan coffee:admin admin@example.com
+```
+
+Append `--revoke` to remove access. Existing write tokens lose write access when their account loses administrator privileges. Other verified accounts can create read tokens. On `/product-images`, administrators can upload JPEG, PNG or WebP files up to 2 MB.
 
 For local work, run each command in a separate terminal:
 
@@ -63,7 +76,7 @@ npm run dev
 php artisan queue:work --tries=3 --timeout=60
 ```
 
-`MAIL_MAILER=log` is the default: notifications are written locally, not delivered to a real inbox. Order notifications use the database queue, so a worker must run. Daily logs are in `storage/logs/laravel-YYYY-MM-DD.log`. `/telescope` is registered only in local development when the dev package exists; sensitive auth screens are excluded from request capture. Slack/email integrations require your real configuration and are not connected.
+`MAIL_MAILER=log` sends local emails to the log. Run the queue worker to process order notifications. Daily logs are in `storage/logs/laravel-YYYY-MM-DD.log`. `/telescope` is available locally with development dependencies. To test optional Slack error alerts, set `LOG_CHANNEL=stack`, `LOG_STACK=daily,slack`, and add your webhook to `LOG_SLACK_WEBHOOK_URL` in your private environment.
 
 Queue/scheduler demonstrations:
 
@@ -81,9 +94,21 @@ The heartbeat runs every minute with `withoutOverlapping`. Use `schedule:work` o
 
 The lab's original source by nghuuquyen is the reference for the layouts, components, domain models and tests: https://github.com/nghuuquyen/lab-laravel-framework . This version adapts the code to the current project's schema and adds validation, signed-route enforcement, local-only tooling and security regression tests.
 
-## Deployment status
+## Deploying on Vercel Hobby
 
-Local implementation and build are complete. No live deployment has been performed because no hosting/server/domain was supplied. Set production environment variables (`APP_ENV=production`, `APP_DEBUG=false`, real `APP_URL`), use HTTPS, point the web root to `public/`, install dependencies with `composer install --no-dev --optimize-autoloader`, build assets with `npm ci` and `npm run build`, configure persistent storage and database backups, run controlled migrations, then configure a worker and minute scheduler under the server's process manager. Preserve APP_KEY on existing deployments. Review authentication, cart/checkout, logs and API access after deploy. No real payment or external Slack/email service is configured.
+Public demo: [coffee-shop-dongdao27.vercel.app](https://coffee-shop-dongdao27.vercel.app).
+
+The project uses `Dockerfile.vercel` and FrankenPHP to serve only `public/`. Vercel provides HTTPS and a `vercel.app` hostname. The Docker build installs production PHP dependencies and compiles frontend assets.
+
+1. Link the project with `vercel link` and select the Container framework preset. Connect a Neon Free PostgreSQL database and a public Vercel Blob store to Production. Set `DB_USE_DIRECT_URL=true` so Laravel uses Neon's direct connection for PostgreSQL transactions. The database integration supplies `DATABASE_URL_UNPOOLED` or `POSTGRES_URL_NON_POOLING`, and the store supplies `BLOB_READ_WRITE_TOKEN`. Set `APP_URL` to the project's canonical HTTPS URL and store stable, random values for `APP_KEY` and `CRON_SECRET` as secrets.
+2. From a trusted terminal with `pdo_pgsql` enabled, set `APP_ENV=production`, `DB_CONNECTION=pgsql`, and `DB_USE_DIRECT_URL=true` for the command session. Run `vercel env run --environment production -- php artisan migrate --force`. For a new database, run `vercel env run --environment production -- php artisan db:seed --force` once to load the sample catalog. Use a separate database and application key for previews.
+3. Run `vercel deploy --prod`. Check `/up`, the homepage, and a checkout on the public HTTPS URL.
+
+Production uses PostgreSQL for sessions, cache and jobs, and Vercel Blob for uploaded images. The Hobby cron calls `/internal/vercel-cron` daily at approximately 00:00 UTC and processes up to three jobs per invocation. Use an independent Laravel queue worker with the same production environment when notifications need faster delivery. The local scheduler runs every minute for the lab.
+
+For real verification, password reset and order emails, set `MAIL_MAILER=smtp` and configure the SMTP provider's connection variables and verified sender. The container defaults to an in-memory mail transport until SMTP is configured.
+
+[Vercel Laravel deployment guide](https://vercel.com/kb/guide/laravel-php-with-docker) · [Vercel Cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing)
 
 ## About Laravel
 

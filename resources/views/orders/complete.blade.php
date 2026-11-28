@@ -9,8 +9,12 @@
                     class="font-bold">{{ $order->code }}</span>
             </h2>
             <p class="text-on-surface-500 mt-6 max-w-screen-sm text-center">
-                {{ __('We are getting started on your order right away, and you will receive an order comfirmtion email shortly to') }}
-                <span class="font-bold text-on-background">{{ $order->email }}</span>
+                @if (in_array(config('mail.default'), ['array', 'log'], true))
+                    {{ __('We are getting started on your order right away.') }}
+                @else
+                    {{ __('We are getting started on your order right away, and you will receive an order comfirmtion email shortly to') }}
+                    <span class="font-bold text-on-background">{{ $order->email }}</span>
+                @endif
             </p>
 
             <x-button class="mt-5 uppercase" href="{{ $order->getCheckoutConfirmtionPath() }}">

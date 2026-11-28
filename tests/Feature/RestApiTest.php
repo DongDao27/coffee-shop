@@ -17,7 +17,7 @@ class RestApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Sanctum::actingAs(User::factory()->create(), ['*']);
+        Sanctum::actingAs(User::factory()->admin()->create(), ['*']);
     }
 
     public function test_product_crud_and_rejected_updates_preserve_data(): void

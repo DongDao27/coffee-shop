@@ -55,7 +55,9 @@
             <div class="text-on-surface-600 flex flex-col gap-2 p-3">
                 @auth
                     <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
-                    <a href="{{ route('manage.products.index') }}">Quản lý sản phẩm</a>
+                    @can('manage-catalog')
+                        <a href="{{ route('manage.products.index') }}">Quản lý sản phẩm</a>
+                    @endcan
                     @unless(auth()->user()->hasVerifiedEmail())
                         <a href="{{ route('verification.notice') }}">Xác minh email</a>
                     @endunless

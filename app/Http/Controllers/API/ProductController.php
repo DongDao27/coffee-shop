@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Models\CartItem;
 use App\Models\Product;
+use App\Services\ProductImageStorage;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -74,9 +76,13 @@ class ProductController extends Controller
         return response()->json($product->fresh()->load('category'));
     }
 
-    public function destroy(Product $product)
+    public function destroy(Product $product, ProductImageStorage $images)
     {
+        abort_if(CartItem::query()->where('product_id', $product->id)->exists(), 409, 'Product is used in a cart or order.');
+
+        $path = $product->image_path;
         $product->delete();
+        rescue(fn () => $images->deleteIfUnused($path));
 
         return response()->noContent();
     }

@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\ProductImageStorage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ProductManagementController extends Controller
 {
@@ -39,16 +39,14 @@ class ProductManagementController extends Controller
         return to_route('manage.products.index')->with('status', 'Đã cập nhật sản phẩm.');
     }
 
-    public function destroy(Product $product)
+    public function destroy(Product $product, ProductImageStorage $images)
     {
         if (CartItem::where('product_id', $product->id)->exists()) {
             return back()->withErrors(['product' => 'Sản phẩm đang được dùng trong giỏ hoặc đơn hàng nên không thể xóa.']);
         }
         $path = $product->image_path;
         $product->delete();
-        if ($path && str_starts_with($path, 'products/') && ! Product::where('image_path', $path)->exists()) {
-            Storage::disk('public')->delete($path);
-        }
+        rescue(fn () => $images->deleteIfUnused($path));
 
         return to_route('manage.products.index')->with('status', 'Đã xóa sản phẩm.');
     }

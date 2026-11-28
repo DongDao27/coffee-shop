@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Sanctum\NewAccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -11,16 +12,6 @@ use Livewire\Component;
 
 class ApiTokenManager extends Component
 {
-    /**
-     * List allowed permissions
-     *
-     * @var string[]
-     */
-    #[Locked]
-    public $permissions = [
-        'create', 'read', 'update', 'delete',
-    ];
-
     /**
      * List default permissions
      *
@@ -85,12 +76,15 @@ class ApiTokenManager extends Component
 
     /**
      * Return the permissions in the given list that are actually defined permissions for the application.
-     *
-     * @return array
      */
-    private function validPermissions($permissions)
+    private function validPermissions(array $permissions): array
     {
-        return array_values(array_intersect($permissions, $this->permissions));
+        return array_values(array_intersect($permissions, $this->allowedPermissions()));
+    }
+
+    private function allowedPermissions(): array
+    {
+        return Gate::allows('manage-catalog') ? ['create', 'read', 'update', 'delete'] : ['read'];
     }
 
     /**
@@ -143,7 +137,7 @@ class ApiTokenManager extends Component
             'id', $tokenId
         )->firstOrFail();
 
-        $this->updateApiTokenForm['permissions'] = $this->managingPermissionsFor->abilities;
+        $this->updateApiTokenForm['permissions'] = $this->validPermissions($this->managingPermissionsFor->abilities);
 
         $this->dispatch('open-modal', 'managing-api-token-permissions');
     }
@@ -204,6 +198,6 @@ class ApiTokenManager extends Component
      */
     public function render()
     {
-        return view('livewire.api-token-manager');
+        return view('livewire.api-token-manager', ['permissions' => $this->allowedPermissions()]);
     }
 }
